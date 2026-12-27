@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 공통 검사: 본인 계정의 기록인지, 정해진 항목만 있는지, 닉네임·직업이 올바른지
+    function okBase(id, key) {
+      let d = request.resource.data;
+      return request.auth != null
+        && d.keys().hasOnly(['n', 'c', 'j', 'r', 'at', key])
+        && d.keys().hasAll(['n', 'c', 'j', 'r', 'at', key])
+        && d.r is string && d.r.matches('^[a-z0-9]{10}$')
+        && id == request.auth.uid + '_' + d.r
+        && d.n is string && d.n.matches('^[^<>&]{1,10}$')
+        && d.c is string && d.j is string
+        && (d.c + '-' + d.j) in [
+          'war-', 'war-ber', 'war-gua',
+          'rog-', 'rog-thf', 'rog-nin',
+          'mag-', 'mag-inf', 'mag-bli',
+          'spi-', 'spi-smn', 'spi-ncr',
+          'fig-', 'fig-stk', 'fig-rus']
+        && d.at == request.time;
+    }
+
+    function okPower(id, job) {
+      return okBase(id, 'p')
+        && request.resource.data.c == job
+        && request.resource.data.p is int
+        && request.resource.data.p >= 1
+        && request.resource.data.p <= 2000000000;
+    }
+
+    function okTower(id) {
+      return okBase(id, 'f')
+        && request.resource.data.j != ''
+        && request.resource.data.f is int
+        && request.resource.data.f >= 1
+        && request.resource.data.f <= 2000;
+    }
+
+    // 탑 랭킹: 누구나 보기, 층이 올라갈 때만 갱신
+    match /tower/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if okTower(id);
+      allow update: if okTower(id)
+        && request.resource.data.f > resource.data.f;
+    }
+
+    // 전투력 랭킹: 누구나 보기, 5분에 한 번만 갱신
+    match /power/{job}/list/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if okPower(id, job);
+      allow update: if okPower(id, job)
+        && request.time > resource.data.at + duration.value(5, 'm');
+    }
+  }
+}
