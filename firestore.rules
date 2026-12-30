@@ -55,6 +55,23 @@ service cloud.firestore {
         && request.time > resource.data.at + duration.value(5, 'm');
     }
 
+    // 새 시즌(2026-12-31) 랭킹: 규칙은 위와 같고 이름만 다르다
+    match /tower2/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if okTower(id);
+      allow update: if okTower(id)
+        && request.resource.data.f > resource.data.f;
+    }
+
+    match /power2/{job}/list/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if okPower(id, job);
+      allow update: if okPower(id, job)
+        && request.time > resource.data.at + duration.value(5, 'm');
+    }
+
     // 익명 플레이 통계: 캐릭터마다 하루 한 문서. 정해진 형식의 짧은 글자만 받고 1분에 한 번만 갱신
     function okStat(id) {
       let d = request.resource.data;

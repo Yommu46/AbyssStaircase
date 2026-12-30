@@ -31,8 +31,8 @@ for (let d = since; d <= today; d++) {
 }
 // 랭킹은 직업과 수치만
 const rank = [];
-for (const x of await list('tower', 'f desc', ['j', 'f', 'at'])) rank.push(`tower ${x.fields.j.stringValue} ${x.fields.f.integerValue} ${x.fields.at.timestampValue.slice(0, 10)}`);
+for (const x of await list('tower2', 'f desc', ['j', 'f', 'at'])) rank.push(`tower ${x.fields.j.stringValue} ${x.fields.f.integerValue} ${x.fields.at.timestampValue.slice(0, 10)}`);
 for (const c of ['war', 'rog', 'mag', 'spi', 'fig'])
-  for (const x of await list(`power/${c}/list`, 'p desc', ['j', 'p', 'at'])) rank.push(`power ${x.fields.j.stringValue || c} ${x.fields.p.integerValue} ${x.fields.at.timestampValue.slice(0, 10)}`);
+  for (const x of await list(`power2/${c}/list`, 'p desc', ['j', 'p', 'at'])) rank.push(`power ${x.fields.j.stringValue || c} ${x.fields.p.integerValue} ${x.fields.at.timestampValue.slice(0, 10)}`);
 writeFileSync(`${out}/rank.txt`, `updated ${new Date().toISOString()}\n` + rank.join('\n') + '\n');
 console.log('stat', docs.length, 'rank', rank.length);
