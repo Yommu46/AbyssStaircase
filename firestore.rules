@@ -34,7 +34,7 @@ service cloud.firestore {
         && request.resource.data.j != ''
         && request.resource.data.f is int
         && request.resource.data.f >= 1
-        && request.resource.data.f <= 2000;
+        && request.resource.data.f <= 100000;
     }
 
     // 탑 랭킹: 누구나 보기, 층이 올라갈 때만 갱신
@@ -53,6 +53,60 @@ service cloud.firestore {
       allow create: if okPower(id, job);
       allow update: if okPower(id, job)
         && request.time > resource.data.at + duration.value(5, 'm');
+    }
+
+    // 익명 플레이 통계: 캐릭터마다 하루 한 문서. 정해진 형식의 짧은 글자만 받고 1분에 한 번만 갱신
+    function okStat(id) {
+      let d = request.resource.data;
+      return request.auth != null
+        && id.matches('^[a-z0-9]{16}_[0-9]{5}$')
+        && d.keys().hasOnly(['d', 's', 'at'])
+        && d.keys().hasAll(['d', 's', 'at'])
+        && d.d is int && isToday(d.d)
+        && d.s is string && d.s.size() <= 1500
+        && d.s.matches('^v1[|][-a-zA-Z0-9|:,/ .]+$')
+        && d.at == request.time;
+    }
+    match /stat/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if okStat(id);
+      allow update: if okStat(id)
+        && request.time > resource.data.at + duration.value(1, 'm');
+    }
+
+    // 일일 의뢰: 문서 이름은 캐릭터마다 다른 비밀 번호. 날짜는 서버 시각(한국 자정 기준)만 인정하고,
+    // 한 번에 금고 1회 또는 의뢰 1개만 늘릴 수 있다. 금고는 하루 3회, 의뢰는 2개까지
+    function isToday(day) {
+      return day * 86400000 <= request.time.toMillis() + 32400000
+        && (day + 1) * 86400000 > request.time.toMillis() + 32400000;
+    }
+    function okDaily(id) {
+      let d = request.resource.data;
+      return request.auth != null
+        && id.matches('^[a-z0-9]{20}$')
+        && d.keys().hasOnly(['d', 'n', 'q', 'k', 'at'])
+        && d.keys().hasAll(['d', 'n', 'q', 'k', 'at'])
+        && d.d is int && d.n is int && d.q is int
+        && d.k is string && d.k.matches('^[a-z0-9]{12}$')
+        && isToday(d.d)
+        && d.n >= 0 && d.n <= 3 && d.q >= 0 && d.q <= 3
+        && d.at == request.time;
+    }
+    function stepDaily(n0, q0) {
+      let d = request.resource.data;
+      return (d.n == n0 + 1 && d.q == q0)
+        || (d.n == n0 && d.q == q0 + 1 && (q0 == 0 || q0 == 2))
+        || (d.n == n0 && d.q == q0 + 2 && (q0 == 0 || q0 == 1));
+    }
+    match /daily/{id} {
+      allow get: if request.auth != null;
+      allow create: if okDaily(id) && stepDaily(0, 0);
+      allow update: if okDaily(id)
+        && ((request.resource.data.d == resource.data.d
+            && stepDaily(resource.data.n, resource.data.q))
+          || (request.resource.data.d > resource.data.d
+            && stepDaily(0, 0)));
     }
   }
 }
