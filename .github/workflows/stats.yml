@@ -1,0 +1,34 @@
+name: stats
+on:
+  schedule:
+    - cron: '17 15 * * *' # 한국 시간 0시 17분
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/**']
+permissions:
+  contents: write
+concurrency: stats
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 통계 받기
+        run: node .github/stats.mjs "$RUNNER_TEMP/new"
+      - name: stats 가지에 저장
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch origin stats; then
+            git checkout -B stats FETCH_HEAD
+          else
+            git checkout --orphan stats
+            git rm -rfq .
+          fi
+          mkdir -p stats
+          cp "$RUNNER_TEMP"/new/* stats/
+          git add stats
+          git diff --cached --quiet || git commit -qm "통계 갱신"
+          git push origin stats
