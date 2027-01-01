@@ -1,10 +1,11 @@
-updated 2026-12-31T15:54:50.557Z
+updated 2027-01-01T15:54:53.635Z
 tower smn 709 2026-12-31
+tower ber 529 2027-01-01
+tower ber 515 2026-12-31
 tower thf 400 2026-12-30
-tower gua 300 2026-12-31
-tower ber 123 2026-12-31
-tower nin 50 2026-12-31
-tower inf 5 2026-12-31
-power ber 34193225 2026-12-31
+tower gua 319 2026-12-31
+tower nin 231 2027-01-01
+tower inf 50 2026-12-31
+power ber 59415139 2026-12-31
 power thf 18299145 2026-12-30
 power smn 80223813 2026-12-31
